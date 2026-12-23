@@ -142,7 +142,7 @@ function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
 
 function timeExpired(){
-  return !game.startedAt || Date.now()-game.startedAt>=10000;
+  return !game.startedAt || (Date.now()+serverOffset)-game.startedAt>=10000;
 }
 
 function connect(){
@@ -280,7 +280,7 @@ async function submitAnswer(choice){
       game.mode!==mode||
       game.index!==index||
       game.startedAt!==startedAt||
-      Date.now()-startedAt>=10000
+      (Date.now()+serverOffset)-startedAt>=10000
     ){
       return;
     }
@@ -302,7 +302,7 @@ async function submitAnswer(choice){
 function tick(){
   if(game.status!=="question")return;
 
-  const elapsed=Date.now()-game.startedAt;
+  const elapsed=(Date.now()+serverOffset)-game.startedAt;
   const left=Math.max(0,Math.ceil((10000-elapsed)/1000));
 
   $("timer").textContent=left>0?left+"초":"시간 종료!";
