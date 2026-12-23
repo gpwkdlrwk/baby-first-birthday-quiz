@@ -142,7 +142,7 @@ function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
 
 function timeExpired(){
-  return !game.startedAt || Date.now()-game.startedAt>=15000;
+  return !game.startedAt || Date.now()-game.startedAt>=10000;
 }
 
 function connect(){
