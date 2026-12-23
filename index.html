@@ -364,7 +364,7 @@ if(isHost){
     status:"question",
     mode:"practice",
     index:-1,
-    startedAt:Date.now()
+    startedAt:Date.now()+serverOffset
   });
 
   $("mainBtn").onclick=async()=>{
@@ -376,7 +376,7 @@ if(isHost){
       status:"question",
       mode:"main",
       index:0,
-      startedAt:Date.now()
+      startedAt:Date.now()+serverOffset
     });
   };
 
@@ -393,7 +393,7 @@ if(isHost){
         status:"question",
         mode:"main",
         index:0,
-        startedAt:Date.now()
+        startedAt:Date.now()+serverOffset
       });
     }
     else if(next<15){
@@ -401,7 +401,7 @@ if(isHost){
         status:"question",
         mode:"main",
         index:next,
-        startedAt:Date.now()
+        startedAt:Date.now()+serverOffset
       });
     }
     else{
