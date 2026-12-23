@@ -316,9 +316,15 @@ setInterval(()=>{
 
 function score(id){
   let n=0;
+
+  if(game.status!=="reveal" && game.status!=="finished"){
+    return 0;
+  }
+
   for(let i=0;i<15;i++){
     if(answers[id]?.["q"+i]?.correct)n++;
   }
+
   return n;
 }
 
