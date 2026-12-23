@@ -15,7 +15,7 @@ main{max-width:650px;margin:24px auto;padding:18px}
 h2{font-size:21px;text-align:center}
 button{border:0;border-radius:13px;background:#c77e91;color:white;padding:14px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin:5px}
 button.secondary{background:#927b80}
-button:disabled{opacity:.45}
+button:disabled{opacity:.45;cursor:not-allowed}
 input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-size:16px;margin:10px 0}
 .option{display:block;width:100%;text-align:left;background:#fff7f8;color:#594b4b;border:1px solid #ead5da;margin:10px 0;padding:16px}
 .option:disabled{opacity:1}
@@ -72,6 +72,7 @@ input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-s
     <button id="revealBtn" class="secondary">정답 공개</button>
     <button id="nextBtn">다음 문제</button>
     <button id="finishBtn" class="secondary">퀴즈 종료</button>
+    <button id="restartBtn" class="secondary">점수 초기화 후 다시 시작</button>
   </div>
   <div class="card">
     <h2>실시간 참가자 순위</h2>
@@ -87,16 +88,15 @@ input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-s
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-// Firebase 연결 후 아래 정보를 입력하세요.
 const firebaseConfig = {
-    apiKey: "AIzaSyDlhUuSMr5AXRlFGGGS0WRJpYdsmsKPKJQ",
-    authDomain: "baby-birthday-quiz-219f4.firebaseapp.com",
-    projectId: "baby-birthday-quiz-219f4",
+  apiKey: "AIzaSyDlhUuSMr5AXRlFGGGS0WRJpYdsmsKPKQ",
+  authDomain: "baby-birthday-quiz-219f4.firebaseapp.com",
+  projectId: "baby-birthday-quiz-219f4",
   databaseURL: "https://baby-birthday-quiz-219f4-default-rtdb.asia-southeast1.firebasedatabase.app/",
-    storageBucket: "baby-birthday-quiz-219f4.firebasestorage.app",
-    messagingSenderId: "992762735290",
-    appId: "1:992762735290:web:d4d01d2e9e743409a63083"
-  };
+  storageBucket: "baby-birthday-quiz-219f4.firebasestorage.app",
+  messagingSenderId: "992762735290",
+  appId: "1:992762735290:web:d4d01d2e9e743409a63083"
+};
 
 const questions = [
 {q:"주인공의 태명은 무엇일까요?",a:["꼬물이","꼼우리","콩우리","꼬미"],c:1,practice:true},
@@ -126,27 +126,33 @@ const safe = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
 
+function timeExpired(){
+  return !game.startedAt || Date.now()-game.startedAt>=15000;
+}
+
 function connect(){
-  if(firebaseConfig.apiKey.startsWith("여기에")){
-    $("status").textContent="Firebase 연결 정보를 아직 입력하지 않았어요.";
-    return;
-  }
   firebase.initializeApp(firebaseConfig);
+
   firebase.auth().signInAnonymously().then(async result=>{
     uid=result.user.uid;
     db=firebase.database();
+
     db.ref("birthdayQuiz/game").on("value",s=>{
       game=s.val()||{};
       renderGame();
     });
+
     db.ref("birthdayQuiz/participants").on("value",s=>{
       participants=s.val()||{};
       renderRanking();
     });
+
     db.ref("birthdayQuiz/answers").on("value",s=>{
       answers=s.val()||{};
       renderRanking();
+      renderGame();
     });
+
     if(isHost){
       show("host");
       hide("join");
@@ -163,9 +169,11 @@ function connect(){
 async function joinGame(){
   myName=$("name").value.trim();
   if(!myName){alert("이름을 입력해 주세요.");return}
+
   await db.ref("birthdayQuiz/participants/"+uid).set({name:myName});
   localStorage.setItem("quizName",myName);
-  hide("join");show("player");
+  hide("join");
+  show("player");
   renderGame();
 }
 
@@ -177,16 +185,24 @@ function currentQuestion(){
 
 function renderGame(){
   if(isHost){
-    $("hostStatus").textContent=game.status==="question"?"문제 진행 중":game.status==="reveal"?"정답 공개":game.status==="finished"?"퀴즈 종료":"대기 중";
+    $("hostStatus").textContent=
+      game.status==="question"?"문제 진행 중":
+      game.status==="reveal"?"정답 공개":
+      game.status==="finished"?"퀴즈 종료":"대기 중";
+
     const q=currentQuestion();
     $("hostQuestion").textContent=q?q.q:"";
   }
+
   if(!uid||isHost)return;
   if(!myName)return;
+
   const q=currentQuestion();
   $("waiting").classList.toggle("hidden",!!q);
+
   if(!q || game.status==="waiting" || game.status==="finished"){
-    $("question").textContent=game.status==="finished"?"퀴즈가 끝났어요! 참여해 주셔서 감사합니다 ♡":"사회자가 곧 퀴즈를 시작합니다!";
+    $("question").textContent=
+      game.status==="finished"?"퀴즈가 끝났어요! 참여해 주셔서 감사합니다 ♡":"사회자가 곧 퀴즈를 시작합니다!";
     $("number").textContent="";
     $("phase").textContent="";
     $("timer").textContent="";
@@ -194,84 +210,99 @@ function renderGame(){
     $("feedback").textContent="";
     return;
   }
+
   $("phase").textContent=game.mode==="practice"?"연습 문제 · 점수 미반영":"본게임 · 정답 1점";
   $("number").textContent=game.mode==="practice"?"연습":`문제 ${game.index+1} / 15`;
   $("question").textContent=q.q;
   $("options").innerHTML="";
+
   const key=game.mode==="practice"?"practice":"q"+game.index;
   const mine=answers[uid]?.[key];
+
   q.a.forEach((a,i)=>{
     const b=document.createElement("button");
     b.className="option";
     b.textContent=letters[i]+". "+a;
-    b.disabled=!!mine||game.status!=="question";
+    b.disabled=!!mine||game.status!=="question"||timeExpired();
+
     if(mine?.choice===i)b.classList.add("selected");
     if(game.status==="reveal"&&i===q.c)b.classList.add("correct");
     if(game.status==="reveal"&&mine?.choice===i&&i!==q.c)b.classList.add("wrong");
+
     b.onclick=()=>submitAnswer(i);
     $("options").appendChild(b);
   });
-  $("feedback").textContent=game.status==="reveal"?(mine?(mine.correct?"정답이에요! 🎉":"아쉬워요! 정답은 "+letters[q.c]+"번이에요."):"정답은 "+letters[q.c]+"번이에요!"):"";
+
+  $("feedback").textContent=
+    game.status==="reveal"
+      ?(mine?(mine.correct?"정답이에요! 🎉":"아쉬워요! 정답은 "+letters[q.c]+"번이에요."):"정답은 "+letters[q.c]+"번이에요!")
+      :"";
+
   if(game.status==="question")tick();
   else $("timer").textContent=game.status==="reveal"?"정답 공개!":"";
 }
 
 async function submitAnswer(choice){
   const q=currentQuestion();
-  if(!q||game.status!=="question"||!game.startedAt)return;
 
-  if(Date.now()-game.startedAt>=15000){
-    tick();
-    return;
-  }
+  if(!q||game.status!=="question"||timeExpired())return;
 
-  const key=game.mode==="practice"?"practice":"q"+game.index;
+  const mode=game.mode;
+  const index=game.index;
+  const startedAt=game.startedAt;
+  const key=mode==="practice"?"practice":"q"+index;
   const path="birthdayQuiz/answers/"+uid+"/"+key;
-  const existing=await db.ref(path).get();
 
-  if(existing.exists())return;
+  const result=await db.ref(path).transaction(current=>{
+    if(current!==null)return;
 
-  if(Date.now()-game.startedAt>=15000){
-    tick();
-    return;
-  }
+    if(
+      game.status!=="question"||
+      game.mode!==mode||
+      game.index!==index||
+      game.startedAt!==startedAt||
+      Date.now()-startedAt>=15000
+    ){
+      return;
+    }
 
-  await db.ref(path).set({
-    choice,
-    correct:choice===q.c,
-    at:Date.now()
+    return {
+      choice,
+      correct:choice===q.c,
+      at:Date.now()
+    };
   });
 
-  renderGame();
+  if(result.committed){
+    renderGame();
+  }else{
+    tick();
+  }
 }
 
 function tick(){
-  const update=()=>{
-    if(game.status!=="question")return;
+  if(game.status!=="question")return;
 
-    const elapsed=Date.now()-game.startedAt;
-    const left=Math.max(0,Math.ceil((15000-elapsed)/1000));
+  const elapsed=Date.now()-game.startedAt;
+  const left=Math.max(0,Math.ceil((15000-elapsed)/1000));
 
-    $("timer").textContent=left>0?left+"초":"시간 종료!";
+  $("timer").textContent=left>0?left+"초":"시간 종료!";
 
-    if(left===0){
-      $("options").querySelectorAll("button").forEach(b=>{
-        b.disabled=true;
-      });
-    }
-  };
-
-  update();
+  if(left===0){
+    $("options").querySelectorAll("button").forEach(b=>{
+      b.disabled=true;
+    });
+  }
 }
 
 setInterval(()=>{
   if(!isHost&&game.status==="question")tick();
 },250);
 
-function score(uid){
+function score(id){
   let n=0;
   for(let i=0;i<15;i++){
-    if(answers[uid]?.["q"+i]?.correct)n++;
+    if(answers[id]?.["q"+i]?.correct)n++;
   }
   return n;
 }
@@ -283,7 +314,7 @@ function renderRanking(){
     score:score(id)
   })).sort((a,b)=>b.score-a.score);
 
-  const html=rows.map((r,i)=>
+  const html=rows.map(r=>
     `<li>${safe(r.name)} — ${r.score}점</li>`
   ).join("");
 
@@ -302,12 +333,18 @@ if(isHost){
     startedAt:Date.now()
   });
 
-  $("mainBtn").onclick=()=>db.ref("birthdayQuiz/game").set({
-    status:"question",
-    mode:"main",
-    index:0,
-    startedAt:Date.now()
-  });
+  $("mainBtn").onclick=async()=>{
+    if(!confirm("이전 점수를 초기화하고 본게임을 새로 시작할까요?"))return;
+
+    await db.ref("birthdayQuiz/answers").remove();
+
+    await db.ref("birthdayQuiz/game").set({
+      status:"question",
+      mode:"main",
+      index:0,
+      startedAt:Date.now()
+    });
+  };
 
   $("revealBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("reveal");
 
@@ -336,6 +373,16 @@ if(isHost){
   };
 
   $("finishBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("finished");
+
+  $("restartBtn").onclick=async()=>{
+    if(!confirm("모든 답안과 점수를 초기화할까요? 참가자 이름은 유지됩니다."))return;
+
+    await db.ref("birthdayQuiz/answers").remove();
+
+    await db.ref("birthdayQuiz/game").set({
+      status:"waiting"
+    });
+  };
 }
 
 connect();
