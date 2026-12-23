@@ -152,7 +152,6 @@ function connect(){
     uid=result.user.uid;
     db=firebase.database();
 
-let serverOffset = 0;
 
 db.ref(".info/serverTimeOffset").on("value", s=>{
   serverOffset = s.val() || 0;
