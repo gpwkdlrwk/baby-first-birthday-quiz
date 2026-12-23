@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1ST BIRTHDAY QUIZ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff9f7;color:#594b4b;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 12px;background:#f7e5e9;border-bottom:2px solid #e8c7ce}
+h1{font-size:25px;letter-spacing:2px;margin:5px}
+.subtitle{font-size:13px;color:#987b82}
+main{max-width:650px;margin:24px auto;padding:18px}
+.card{background:white;border:1px solid #efdde0;border-radius:20px;padding:23px;box-shadow:0 5px 20px #ead8dc55;margin-bottom:18px}
+h2{font-size:21px;text-align:center}
+button{border:0;border-radius:13px;background:#c77e91;color:white;padding:14px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin:5px}
+button.secondary{background:#927b80}
+button:disabled{opacity:.45}
+input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-size:16px;margin:10px 0}
+.option{display:block;width:100%;text-align:left;background:#fff7f8;color:#594b4b;border:1px solid #ead5da;margin:10px 0;padding:16px}
+.option:disabled{opacity:1}
+.option.selected{background:#f3dce2;border:2px solid #c77e91}
+.option.correct{background:#e4f3e6;border:2px solid #75aa7c}
+.option.wrong{background:#f8e5e5;border:2px solid #d88b8b}
+.center{text-align:center}
+.small{font-size:13px;color:#927b80}
+.timer{font-size:34px;font-weight:bold;color:#bd7186;text-align:center;margin:12px}
+.hidden{display:none!important}
+#ranking{padding-left:25px;line-height:2}
+#status{white-space:pre-wrap;text-align:center;color:#a45e72}
+</style>
+</head>
+<body>
+<header>
+  <div class="subtitle">A LITTLE DAY, A BIG LOVE</div>
+  <h1>1ST BIRTHDAY QUIZ</h1>
+  <div class="subtitle">꼼우리의 첫 번째 생일을 축하해요</div>
+</header>
+
+<main>
+<section id="join" class="card center">
+  <h2>반가워요! ♡</h2>
+  <p>이름을 입력하고 퀴즈에 참여해 주세요.</p>
+  <input id="name" maxlength="12" placeholder="이름을 입력해 주세요">
+  <button id="joinBtn">퀴즈 참여하기</button>
+  <p class="small">연습 문제는 점수에 포함되지 않아요.</p>
+</section>
+
+<section id="player" class="hidden">
+  <div class="card center">
+    <div id="phase" class="small"></div>
+    <div id="number" class="small"></div>
+    <h2 id="question"></h2>
+    <div id="timer" class="timer"></div>
+    <div id="options"></div>
+    <p id="feedback" class="center"></p>
+    <p id="waiting" class="small">사회자가 문제를 시작할 때까지 기다려 주세요.</p>
+  </div>
+  <div class="card center">
+    <h2>현재 순위</h2>
+    <ol id="ranking"></ol>
+  </div>
+</section>
+
+<section id="host" class="hidden">
+  <div class="card center">
+    <h2>사회자 진행 화면</h2>
+    <p id="hostStatus">참가자를 기다리는 중</p>
+    <div id="hostQuestion" class="small"></div>
+    <button id="practiceBtn">연습 문제 시작</button>
+    <button id="mainBtn">본게임 시작</button>
+    <button id="revealBtn" class="secondary">정답 공개</button>
+    <button id="nextBtn">다음 문제</button>
+    <button id="finishBtn" class="secondary">퀴즈 종료</button>
+  </div>
+  <div class="card">
+    <h2>실시간 참가자 순위</h2>
+    <ol id="hostRanking"></ol>
+  </div>
+</section>
+
+<div id="status"></div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+// Firebase 연결 후 아래 정보를 입력하세요.
+const firebaseConfig = {
+  apiKey: "여기에_API_KEY",
+  authDomain: "여기에_AUTH_DOMAIN",
+  databaseURL: "여기에_DATABASE_URL",
+  projectId: "여기에_PROJECT_ID",
+  appId: "여기에_APP_ID"
+};
+
+const questions = [
+{q:"주인공의 태명은 무엇일까요?",a:["꼬물이","꼼우리","콩우리","꼬미"],c:1,practice:true},
+{q:"꼼우리라는 태명에는 어떤 의미가 담겨 있을까요?",a:["꼬물꼬물 우리","쪼꼼한 우리","우리의 작은 행복","꼼꼼한 우리"],c:1},
+{q:"이름에는 어떤 의미가 담겨 있을까요?",a:["하나님께서 사랑하시고 함께하시는 삶","하나님께서 도우시고 함께하시는 삶","하나님께서 도우시고 다스리시는 삶","하나님께서 인도하시고 지켜주시는 삶"],c:2},
+{q:"꼼우리의 진짜 생일은 언제일까요?",a:["2026년 1월 10일","2026년 1월 11일","2026년 1월 12일","2026년 1월 13일"],c:2},
+{q:"꼼우리는 태어났을 때 몸무게가 얼마였을까요?",a:["2.85kg","3.05kg","3.18kg","3.38kg"],c:2},
+{q:"돌잔치를 앞둔 꼼우리의 현재 치아 개수는?",a:["4개","6개","8개","10개"],c:2},
+{q:"꼼우리의 첫 낱말은 몇 개월에 나왔을까요?",a:["6개월","7개월","8개월","9개월"],c:2},
+{q:"꼼우리에게 “○○ 어디 있어?”라고 물었을 때, 가리킬 수 있는 것이 아닌 것은?",a:["산타","기린","설리","토끼"],c:3},
+{q:"꼼우리가 모방할 수 있는 소리 또는 동작이 아닌 것은?",a:["반짝반짝","뽀뽀","인디언","달랑달랑"],c:0},
+{q:"꼼우리가 가장 좋아하는 장난감은?",a:["토밤이 인형","공","에듀테이블","자동차"],c:0},
+{q:"꼼우리가 가장 좋아하는 먹는 것은?",a:["물","국","밥","떡뻥"],c:0},
+{q:"엄마 아빠가 꼼우리에게 가장 많이 하는 말은?",a:["사랑해","아이 예뻐","귀여워","내 새꾸"],c:2},
+{q:"꼼우리가 기분 좋을 때 하는 행동이 아닌 것은?",a:["손 파닥파닥","웃으며 코 찡긋","이상한 시-시- 소리 내기","엉덩이 씰룩씰룩"],c:0},
+{q:"다음 중 꼼우리에게 실제로 있었던 일이 아닌 것은?",a:["예방접종을 맞고 소리도 내지 않아 의사 선생님이 어이없어하셨다.","치과 검진 중에도 가만히 입을 맡기고 눈만 굴렸다.","헤어밴드가 내려와 눈을 가려도 그냥 있었다.","모자를 씌워도 가만히 있었다."],c:3},
+{q:"꼼우리가 태어난 후 아직 가보지 못한 지역은?",a:["삼척","구미","영종도","수원"],c:3},
+{q:"꼼우리가 방에서 엄마, 아빠를 부를 때 하는 행동은?",a:["두리를 안고 운다.","애착인형 두리를 침대 밖으로 던진다.","고개를 젖힌다.","엄마 아빠를 향해 손을 흔든다."],c:1}
+];
+
+let db, uid, myName="", game={}, participants={}, answers={};
+const isHost = new URLSearchParams(location.search).get("host")==="1";
+const $ = id => document.getElementById(id);
+const letters = ["A","B","C","D"];
+const safe = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function show(id){$(id).classList.remove("hidden")}
+function hide(id){$(id).classList.add("hidden")}
+
+function connect(){
+  if(firebaseConfig.apiKey.startsWith("여기에")){
+    $("status").textContent="Firebase 연결 정보를 아직 입력하지 않았어요.";
+    return;
+  }
+  firebase.initializeApp(firebaseConfig);
+  firebase.auth().signInAnonymously().then(async result=>{
+    uid=result.user.uid;
+    db=firebase.database();
+    db.ref("birthdayQuiz/game").on("value",s=>{
+      game=s.val()||{};
+      renderGame();
+    });
+    db.ref("birthdayQuiz/participants").on("value",s=>{
+      participants=s.val()||{};
+      renderRanking();
+    });
+    db.ref("birthdayQuiz/answers").on("value",s=>{
+      answers=s.val()||{};
+      renderRanking();
+    });
+    if(isHost){
+      show("host");
+      hide("join");
+      hide("player");
+    }else{
+      $("joinBtn").onclick=joinGame;
+      if(localStorage.getItem("quizName")){
+        $("name").value=localStorage.getItem("quizName");
+      }
+    }
+  }).catch(e=>$("status").textContent="연결 오류: "+e.message);
+}
+
+async function joinGame(){
+  myName=$("name").value.trim();
+  if(!myName){alert("이름을 입력해 주세요.");return}
+  await db.ref("birthdayQuiz/participants/"+uid).set({name:myName});
+  localStorage.setItem("quizName",myName);
+  hide("join");show("player");
+  renderGame();
+}
+
+function currentQuestion(){
+  if(game.mode==="practice") return questions[0];
+  if(game.mode==="main") return questions[game.index+1];
+  return null;
+}
+
+function renderGame(){
+  if(isHost){
+    $("hostStatus").textContent=game.status==="question"?"문제 진행 중":game.status==="reveal"?"정답 공개":game.status==="finished"?"퀴즈 종료":"대기 중";
+    const q=currentQuestion();
+    $("hostQuestion").textContent=q?q.q:"";
+  }
+  if(!uid||isHost)return;
+  if(!myName)return;
+  const q=currentQuestion();
+  $("waiting").classList.toggle("hidden",!!q);
+  if(!q || game.status==="waiting" || game.status==="finished"){
+    $("question").textContent=game.status==="finished"?"퀴즈가 끝났어요! 참여해 주셔서 감사합니다 ♡":"사회자가 곧 퀴즈를 시작합니다!";
+    $("number").textContent="";
+    $("phase").textContent="";
+    $("timer").textContent="";
+    $("options").innerHTML="";
+    $("feedback").textContent="";
+    return;
+  }
+  $("phase").textContent=game.mode==="practice"?"연습 문제 · 점수 미반영":"본게임 · 정답 1점";
+  $("number").textContent=game.mode==="practice"?"연습":`문제 ${game.index+1} / 15`;
+  $("question").textContent=q.q;
+  $("options").innerHTML="";
+  const key=game.mode==="practice"?"practice":"q"+game.index;
+  const mine=answers[uid]?.[key];
+  q.a.forEach((a,i)=>{
+    const b=document.createElement("button");
+    b.className="option";
+    b.textContent=letters[i]+". "+a;
+    b.disabled=!!mine||game.status!=="question";
+    if(mine?.choice===i)b.classList.add("selected");
+    if(game.status==="reveal"&&i===q.c)b.classList.add("correct");
+    if(game.status==="reveal"&&mine?.choice===i&&i!==q.c)b.classList.add("wrong");
+    b.onclick=()=>submitAnswer(i);
+    $("options").appendChild(b);
+  });
+  $("feedback").textContent=game.status==="reveal"?(mine?(mine.correct?"정답이에요! 🎉":"아쉬워요! 정답은 "+letters[q.c]+"번이에요."):"정답은 "+letters[q.c]+"번이에요!"):"";
+  if(game.status==="question")tick();
+  else $("timer").textContent=game.status==="reveal"?"정답 공개!":"";
+}
+
+async function submitAnswer(choice){
+  const q=currentQuestion();
+  if(!q||game.status!=="question")return;
+  const key=game.mode==="practice"?"practice":"q"+game.index;
+  const path="birthdayQuiz/answers/"+uid+"/"+key;
+  const existing=await db.ref(path).get();
+  if(existing.exists())return;
+  await db.ref(path).set({choice,correct:choice===q.c,at:Date.now()});
+  renderGame();
+}
+
+function tick(){
+  const update=()=>{
+    if(game.status!=="question")return;
+    const left=Math.max(0,Math.ceil((15000-(Date.now()-game.startedAt))/1000));
+    $("timer").textContent=left+"초";
+  };
+  update();
+}
+setInterval(()=>{if(!isHost&&game.status==="question")tick()},250);
+
+function score(uid){
+  let n=0;
+  for(let i=0;i<15;i++){
+    if(answers[uid]?.["q"+i]?.correct)n++;
+  }
+  return n;
+}
+function renderRanking(){
+  const rows=Object.keys(participants).map(id=>({id,name:participants[id].name||"참가자",score:score(id)}))
+    .sort((a,b)=>b.score-a.score);
+  const html=rows.map((r,i)=>`<li>${safe(r.name)} — ${r.score}점</li>`).join("");
+  $("ranking").innerHTML=html||"<li>아직 참가자가 없어요.</li>";
+  if(isHost)$("hostRanking").innerHTML=html||"<li>아직 참가자가 없어요.</li>";
+}
+
+if(isHost){
+  $("practiceBtn").onclick=()=>db.ref("birthdayQuiz/game").set({status:"question",mode:"practice",index:-1,startedAt:Date.now()});
+  $("mainBtn").onclick=()=>db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:0,startedAt:Date.now()});
+  $("revealBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("reveal");
+  $("nextBtn").onclick=()=>{
+    const next=(game.index??-1)+1;
+    if(game.mode==="practice")db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:0,startedAt:Date.now()});
+    else if(next<15)db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:next,startedAt:Date.now()});
+    else db.ref("birthdayQuiz/game/status").set("finished");
+  };
+  $("finishBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("finished");
+}
+
+connect();
+</script>
+</body>
+</html>
