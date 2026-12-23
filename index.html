@@ -378,7 +378,7 @@ $("restartBtn").onclick=async()=>{
   if(!confirm("참가자 명단과 모든 답안, 점수를 초기화할까요?"))return;
 
   await db.ref("birthdayQuiz/answers").remove();
-  await db.ref("birthdayQuiz/players").remove();
+  await db.ref("birthdayQuiz/participants").remove();
 
   await db.ref("birthdayQuiz/game").set({
     status:"waiting"
