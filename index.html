@@ -270,14 +270,12 @@ async function submitAnswer(choice){
   const path="birthdayQuiz/answers/"+uid+"/"+key;
 
   const result=await db.ref(path).transaction(current=>{
-    if(current!==null)return;
-
     if(
       game.status!=="question"||
       game.mode!==mode||
       game.index!==index||
       game.startedAt!==startedAt||
-      Date.now()-startedAt>=15000
+      Date.now()-startedAt>=10000
     ){
       return;
     }
