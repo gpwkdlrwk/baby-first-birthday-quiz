@@ -132,7 +132,7 @@ const questions = [
 {q:"꼼우리가 방에서 엄마, 아빠를 부를 때 하는 행동은?",a:["두리를 안고 운다.","애착인형 두리를 침대 밖으로 던진다.","고개를 젖힌다.","엄마 아빠를 향해 손을 흔든다."],c:1}
 ];
 
-let db, uid, myName="", game={}, participants={}, answers={};
+let db, uid, myName="", game={}, participants={}, answers={}, serverOffset=0;
 const isHost = new URLSearchParams(location.search).get("host")==="1";
 const $ = id => document.getElementById(id);
 const letters = ["A","B","C","D"];
