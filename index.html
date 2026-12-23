@@ -318,12 +318,21 @@ setInterval(()=>{
 function score(id){
   let n=0;
 
-  if(game.status!=="reveal" && game.status!=="finished"){
-    return 0;
+  if(game.status==="finished"){
+    for(let i=0;i<15;i++){
+      if(answers[id]?.["q"+i]?.correct)n++;
+    }
+    return n;
   }
 
   for(let i=0;i<15;i++){
-    if(answers[id]?.["q"+i]?.correct)n++;
+    const alreadyRevealed =
+      i < (game.index ?? -1) ||
+      (i === game.index && game.status === "reveal");
+
+    if(alreadyRevealed && answers[id]?.["q"+i]?.correct){
+      n++;
+    }
   }
 
   return n;
