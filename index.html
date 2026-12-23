@@ -63,10 +63,24 @@ input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-s
 </section>
 
 <section id="host" class="hidden">
+  <div class="card center" id="hostQrCard">
+    <h2>꼼우리 첫돌 퀴즈</h2>
+    <p>휴대폰 카메라로 QR 코드를 찍고 퀴즈에 참여해 주세요!</p>
+
+    <img
+      src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fgpwkdlrwk.github.io%2Fbaby-first-birthday-quiz%2F"
+      alt="퀴즈 참여 QR 코드"
+      style="width:220px;max-width:80%;"
+    >
+
+    <p>이름을 입력하고 퀴즈에 참여해 주세요 ♡</p>
+  </div>
+
   <div class="card center">
     <h2>사회자 진행 화면</h2>
     <p id="hostStatus">참가자를 기다리는 중</p>
     <div id="hostQuestion" class="small"></div>
+
     <button id="practiceBtn">연습 문제 시작</button>
     <button id="mainBtn">본게임 시작</button>
     <button id="revealBtn" class="secondary">정답 공개</button>
@@ -74,6 +88,7 @@ input{width:100%;padding:15px;border:1px solid #e5cbd1;border-radius:12px;font-s
     <button id="finishBtn" class="secondary">퀴즈 종료</button>
     <button id="restartBtn" class="secondary">점수 초기화 후 다시 시작</button>
   </div>
+
   <div class="card">
     <h2>실시간 참가자 순위</h2>
     <ol id="hostRanking"></ol>
