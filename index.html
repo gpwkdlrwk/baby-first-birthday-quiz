@@ -152,21 +152,22 @@ function connect(){
     uid=result.user.uid;
     db=firebase.database();
 
-    db.ref("birthdayQuiz/game").on("value",s=>{
-      game=s.val()||{};
-      renderGame();
-    });
+   db.ref("birthdayQuiz/game").on("value",s=>{
+  game=s.val()||{};
+  renderGame();
+  renderRanking();
+});
 
-    db.ref("birthdayQuiz/participants").on("value",s=>{
-      participants=s.val()||{};
-      renderRanking();
-    });
+db.ref("birthdayQuiz/participants").on("value",s=>{
+  participants=s.val()||{};
+  renderRanking();
+});
 
-    db.ref("birthdayQuiz/answers").on("value",s=>{
-      answers=s.val()||{};
-      renderRanking();
-      renderGame();
-    });
+db.ref("birthdayQuiz/answers").on("value",s=>{
+  answers=s.val()||{};
+  renderRanking();
+  renderGame();
+});
 
     if(isHost){
       show("host");
