@@ -218,24 +218,55 @@ function renderGame(){
 
 async function submitAnswer(choice){
   const q=currentQuestion();
-  if(!q||game.status!=="question")return;
+  if(!q||game.status!=="question"||!game.startedAt)return;
+
+  if(Date.now()-game.startedAt>=15000){
+    tick();
+    return;
+  }
+
   const key=game.mode==="practice"?"practice":"q"+game.index;
   const path="birthdayQuiz/answers/"+uid+"/"+key;
   const existing=await db.ref(path).get();
+
   if(existing.exists())return;
-  await db.ref(path).set({choice,correct:choice===q.c,at:Date.now()});
+
+  if(Date.now()-game.startedAt>=15000){
+    tick();
+    return;
+  }
+
+  await db.ref(path).set({
+    choice,
+    correct:choice===q.c,
+    at:Date.now()
+  });
+
   renderGame();
 }
 
 function tick(){
   const update=()=>{
     if(game.status!=="question")return;
-    const left=Math.max(0,Math.ceil((15000-(Date.now()-game.startedAt))/1000));
-    $("timer").textContent=left+"초";
+
+    const elapsed=Date.now()-game.startedAt;
+    const left=Math.max(0,Math.ceil((15000-elapsed)/1000));
+
+    $("timer").textContent=left>0?left+"초":"시간 종료!";
+
+    if(left===0){
+      $("options").querySelectorAll("button").forEach(b=>{
+        b.disabled=true;
+      });
+    }
   };
+
   update();
 }
-setInterval(()=>{if(!isHost&&game.status==="question")tick()},250);
+
+setInterval(()=>{
+  if(!isHost&&game.status==="question")tick();
+},250);
 
 function score(uid){
   let n=0;
@@ -244,24 +275,66 @@ function score(uid){
   }
   return n;
 }
+
 function renderRanking(){
-  const rows=Object.keys(participants).map(id=>({id,name:participants[id].name||"참가자",score:score(id)}))
-    .sort((a,b)=>b.score-a.score);
-  const html=rows.map((r,i)=>`<li>${safe(r.name)} — ${r.score}점</li>`).join("");
+  const rows=Object.keys(participants).map(id=>({
+    id,
+    name:participants[id].name||"참가자",
+    score:score(id)
+  })).sort((a,b)=>b.score-a.score);
+
+  const html=rows.map((r,i)=>
+    `<li>${safe(r.name)} — ${r.score}점</li>`
+  ).join("");
+
   $("ranking").innerHTML=html||"<li>아직 참가자가 없어요.</li>";
-  if(isHost)$("hostRanking").innerHTML=html||"<li>아직 참가자가 없어요.</li>";
+
+  if(isHost){
+    $("hostRanking").innerHTML=html||"<li>아직 참가자가 없어요.</li>";
+  }
 }
 
 if(isHost){
-  $("practiceBtn").onclick=()=>db.ref("birthdayQuiz/game").set({status:"question",mode:"practice",index:-1,startedAt:Date.now()});
-  $("mainBtn").onclick=()=>db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:0,startedAt:Date.now()});
+  $("practiceBtn").onclick=()=>db.ref("birthdayQuiz/game").set({
+    status:"question",
+    mode:"practice",
+    index:-1,
+    startedAt:Date.now()
+  });
+
+  $("mainBtn").onclick=()=>db.ref("birthdayQuiz/game").set({
+    status:"question",
+    mode:"main",
+    index:0,
+    startedAt:Date.now()
+  });
+
   $("revealBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("reveal");
+
   $("nextBtn").onclick=()=>{
     const next=(game.index??-1)+1;
-    if(game.mode==="practice")db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:0,startedAt:Date.now()});
-    else if(next<15)db.ref("birthdayQuiz/game").set({status:"question",mode:"main",index:next,startedAt:Date.now()});
-    else db.ref("birthdayQuiz/game/status").set("finished");
+
+    if(game.mode==="practice"){
+      db.ref("birthdayQuiz/game").set({
+        status:"question",
+        mode:"main",
+        index:0,
+        startedAt:Date.now()
+      });
+    }
+    else if(next<15){
+      db.ref("birthdayQuiz/game").set({
+        status:"question",
+        mode:"main",
+        index:next,
+        startedAt:Date.now()
+      });
+    }
+    else{
+      db.ref("birthdayQuiz/game/status").set("finished");
+    }
   };
+
   $("finishBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("finished");
 }
 
