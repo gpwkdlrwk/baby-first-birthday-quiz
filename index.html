@@ -239,7 +239,7 @@ function renderGame(){
     const b=document.createElement("button");
     b.className="option";
     b.textContent=letters[i]+". "+a;
-    b.disabled=!!mine||game.status!=="question"||timeExpired();
+   b.disabled=game.status!=="question"||timeExpired();
 
     if(mine?.choice===i)b.classList.add("selected");
     if(game.status==="reveal"&&i===q.c)b.classList.add("correct");
