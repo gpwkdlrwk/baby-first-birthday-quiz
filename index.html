@@ -298,7 +298,7 @@ function tick(){
   if(game.status!=="question")return;
 
   const elapsed=Date.now()-game.startedAt;
-  const left=Math.max(0,Math.ceil((15000-elapsed)/1000));
+  const left=Math.max(0,Math.ceil((10000-elapsed)/1000));
 
   $("timer").textContent=left>0?left+"초":"시간 종료!";
 
