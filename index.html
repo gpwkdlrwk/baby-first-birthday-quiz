@@ -377,7 +377,10 @@ if(isHost){
     });
   };
 
-  $("revealBtn").onclick=()=>db.ref("birthdayQuiz/game/status").set("reveal");
+  $("revealBtn").onclick=async()=>{
+  await db.ref("birthdayQuiz/revealed/"+game.index).set(true);
+  await db.ref("birthdayQuiz/game/status").set("reveal");
+};
 
   $("nextBtn").onclick=()=>{
     const next=(game.index??-1)+1;
